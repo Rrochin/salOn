@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sal-ON - Plataforma de Alquiler de Salones</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-purple': '#9933cc', /* Morado Principal */
+                        'secondary-purple': '#c9a0ff', /* Morado claro para filtros */
+                        'accent-green': '#4CAF50',
+                        'facebook-blue': '#4267B2',
+                        'google-border': '#DADCE0',
+                        'star-yellow': '#ffcc00',
+                        'input-bg': '#f3f4f6', /* Gris claro de los inputs */
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ESTILOS GLOBALES Y UTILIDADES */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        /* La clave para la SPA: oculta todas las vistas por defecto, solo JS las mostrará */
+        .page-view {
+            display: none;
+            min-height: 100vh;
+        }
+
+        /* Estilo para simular el patrón de piñatas de fondo (Usado en Login/Registro) */
+        .piñata-background {
+            background-image: url('images/fondo.jpg');
+            background-repeat: repeat;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -10;
+            opacity: 0.9;
+        }
+
+        /* Estilos del Header Único */
+        .app-header {
+            background-color: #9933cc;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .header-logo {
+            font-size: 24px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            cursor: pointer; /* Para volver a la home */
+        }
+        .header-logo span {
+            color: #ffe600;
+            margin-right: 5px;
+        }
+        .profile-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            object-fit: cover;
+        }
+
+        /* Estilos para cards de salón y filtros (Home/Detail) */
+        .salon-card {
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .active-filter-btn {
+            background-color: white !important;
+            color: #9933cc !important;
+            border: 1px solid #9933cc;
+        }
+
+        /* Estilos para el ícono de visibilidad de contraseña */
+        .input-group {
+            position: relative;
+        }
+        .input-group input {
+            padding-right: 2.5rem;
+        }
+        .input-group .icon {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #9ca3af;
+        }
+
+        /* Estilo para el pie de página de acciones flotante (similar al de tus capturas) */
+        .action-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: #1a73e8; /* Azul oscuro simulado */
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.2);
+            z-index: 50;
+        }
+    </style>
+</head>
+<body onload="showView('login-page')">
+
+    <div id="login-page" class="page-view">
+        <div class="piñata-background"></div>
+        <header class="bg-primary-purple text-white shadow-lg">
+            <div class="px-4 py-3 flex items-center h-16">
+                <div class="text-2xl font-bold tracking-tight mr-auto">
+                    <img src="images/logo.png" alt="Logo Sal-ON" class="h-10">
+                </div>
+            </div>
+            <div class="text-center bg-purple-700 py-1 text-sm font-medium">
+                Tienes fiesta? Tenemos Sal-ON!!
+            </div>
+        </header>
+
+        <main class="flex items-center justify-center min-h-[calc(100vh-8rem)] p-4 sm:p-6">
+            <div class="w-full max-w-md bg-white p-8 rounded-xl shadow-2xl border border-gray-100">
+                <h2 class="text-3xl font-extrabold text-primary-purple mb-8 text-center">
+                    Iniciar sesion
+                </h2>
+                <div class="space-y-4">
+                    <input type="text" placeholder="Usuario" class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-input-bg text-lg">
+                    <div class="input-group">
+                        <input id="contrasena-login" type="password" placeholder="Contraseña" class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-input-bg text-lg">
+                        <span class="icon" onclick="togglePasswordVisibility('contrasena-login')">👁️</span>
+                    </div>
+
+                    <button type="button" onclick="showView('home-page')"
+                            class="w-full bg-accent-green text-white font-semibold py-3 rounded-lg hover:bg-green-600 transition duration-150 text-xl mt-6">
+                        Continuar
+                    </button>
+                </div>
+                
+                <div class="flex items-center my-6"><div class="flex-grow border-t border-primary-purple border-opacity-50"></div></div>
+
+                <div class="space-y-3">
+                    <button class="w-full flex items-center justify-center bg-facebook-blue text-white font-medium py-3 rounded-lg">
+                        <svg class="mr-3" width="20" height="20" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg> Continuar con Facebook
+                    </button>
+                    <button class="w-full flex items-center justify-center bg-white border border-google-border text-gray-700 font-medium py-3 rounded-lg">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/4/4a/Logo-google-rojo-removebg-preview.png" alt="G" class="mr-3 w-5 h-5"> Continuar con Google
+                    </button>
+                </div>
+
+                <div class="mt-6 text-center">
+                    <a href="#" onclick="showView('register-page')" class="text-primary-purple hover:underline font-medium">Registrarse</a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+
+
+    <div id="register-page" class="page-view">
+        <div class="piñata-background"></div>
+        <header class="app-header">
+           <div class="header-logo" onclick="showView('login-page')">
+    <img src="images/logo.png" alt="Logo Sal-ON" class="h-8">
+</div>
+            <div class="promo-text">Tienes fiesta? Tenemos Sal-ON!!</div>
+            <button class="text-white bg-transparent border-white border p-1 rounded-lg" onclick="showView('login-page')">Iniciar sesion</button>
+        </header>
+
+        <main class="flex items-center justify-center min-h-[calc(100vh-64px)] p-4">
+            <div class="w-full max-w-md bg-white p-8 rounded-xl shadow-2xl border border-gray-100">
+                <h2 class="text-3xl font-extrabold text-primary-purple mb-8 text-center flex items-center justify-center space-x-2">
+                    <span>Crear Cuenta</span> 
+                    <span role="img" aria-label="piñata">🥳</span>
+                </h2>
+                <div class="space-y-4">
+                    <input type="text" placeholder="Usuario" class="w-full px-4 py-3 border rounded-lg bg-input-bg text-lg">
+                    <input type="email" placeholder="Correo Electrónico" class="w-full px-4 py-3 border rounded-lg bg-input-bg text-lg">
+                    <div class="input-group">
+                        <input id="contrasena-register" type="password" placeholder="Contraseña" class="w-full px-4 py-3 border rounded-lg bg-input-bg text-lg">
+                        <span class="icon" onclick="togglePasswordVisibility('contrasena-register')">👁️</span>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" placeholder="Confirmar Contraseña" class="w-full px-4 py-3 border rounded-lg bg-input-bg text-lg">
+                    </div>
+
+                    <button type="button" onclick="showView('home-page')"
+                            class="w-full bg-accent-green text-white font-semibold py-3 rounded-lg hover:bg-green-600 transition duration-150 text-xl mt-6">
+                        Registrarse
+                    </button>
+                </div>
+                <div class="mt-4 text-center">
+                    <a href="#" onclick="showView('login-page')" class="text-primary-purple hover:underline text-sm">Ya tengo cuenta</a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+
+    <div id="home-page" class="page-view">
+        <header class="app-header">
+          <div class="header-logo" onclick="showView('home-page')">
+             <img src="images/logo.png" alt="Logo Sal-ON" class="h-8">
+         </div>
+            <div class="promo-text">¿Tienes fiesta? Tenemos Sal-ON!!</div>
+            <button class="text-white bg-transparent border-white border p-1 rounded-lg" onclick="showView('login-page')">Iniciar sesion</button>
+        </header>
+
+        <main class="main-content p-4 max-w-6xl mx-auto">
+            
+            <div class="bg-white p-4 rounded-xl shadow mb-6">
+                <div class="flex items-center gap-4">
+                    <div class="flex rounded-lg overflow-hidden shadow">
+                        <button class="px-4 py-2 font-bold bg-secondary-purple text-primary-purple">Fechas</button>
+                        <button class="px-4 py-2 font-bold bg-secondary-purple text-primary-purple ml-0.5">No. Personas</button>
+                    </div>
+                    
+                    <div class="flex gap-2 text-sm text-gray-700">
+                        <button class="px-2 py-1 active-filter-btn rounded-md">Aire libre</button>
+                        <button class="px-2 py-1 active-filter-btn rounded-md">Alberca</button>
+                        <button class="px-2 py-1 rounded-md">Aire Acondicionado</button>
+                        <button class="px-2 py-1 rounded-md">Asador</button>
+                        <button class="px-2 py-1 rounded-md">Área de juegos</button>
+                    </div>
+
+                    <div class="flex items-center flex-grow ml-auto text-sm">
+                        <span class="font-bold whitespace-nowrap">Rango de precios</span>
+                        <span class="ml-2">2,500</span>
+                        <input type="range" min="2500" max="10500" value="5000" class="w-full mx-3 h-1 bg-primary-purple rounded-lg appearance-none cursor-pointer">
+                        <span>10,500</span>
+                    </div>
+                    
+                    <button class="px-6 py-2 bg-primary-purple text-white font-bold rounded-lg shadow-md">Buscar</button>
+                </div>
+            </div>
+            
+            <h2 class="text-xl font-bold text-gray-700 mb-4">Salones con mejor puntuacion</h2>
+            <div class="flex overflow-x-auto space-x-4 pb-4">
+                
+                <div class="salon-card min-w-[320px] bg-white transform hover:scale-[1.02] transition duration-200">
+                    <div class="relative h-44 bg-gray-300 rounded-t-lg bg-cover bg-center" style="background-image: url('placeholder_alberca.jpg');">
+                        <span class="absolute top-2 right-2 text-2xl text-star-yellow">⭐</span>
+                    </div>
+                    <div class="p-3">
+                        <p class="text-primary-purple font-bold text-lg">Alberca las palmas</p>
+                        <div class="text-star-yellow text-xl">⭐⭐⭐⭐⭐</div>
+                        <p class="text-sm mt-1">
+                            <span class="text-primary-purple font-bold">🧑‍🤝‍🧑 50-80</span> | 
+                            <a href="#" onclick="showView('detail-page')" class="underline cursor-pointer">Ubicacion</a>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="salon-card min-w-[320px] bg-white transform hover:scale-[1.02] transition duration-200">
+                    <div class="relative h-44 bg-gray-300 rounded-t-lg bg-cover bg-center" style="background-image: url('placeholder_kiwi.jpg');">
+                        <span class="absolute top-2 right-2 text-2xl text-star-yellow">⭐</span>
+                    </div>
+                    <div class="p-3">
+                        <p class="text-primary-purple font-bold text-lg">Salon el kiwi</p>
+                        <div class="text-star-yellow text-xl">⭐⭐⭐⭐</div>
+                        <p class="text-sm mt-1">
+                            <span class="text-primary-purple font-bold">🧑‍🤝‍🧑 50-100</span> | 
+                            <a href="#" onclick="showView('detail-page')" class="underline cursor-pointer">Ubicacion</a>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="salon-card min-w-[320px] bg-white transform hover:scale-[1.02] transition duration-200">
+                    <div class="relative h-44 bg-gray-300 rounded-t-lg bg-cover bg-center" style="background-image: url('placeholder_hacienda.jpg');">
+                        <span class="absolute top-2 right-2 text-2xl text-star-yellow">⭐</span>
+                    </div>
+                    <div class="p-3">
+                        <p class="text-primary-purple font-bold text-lg">Hacienda San Jose</p>
+                        <div class="text-star-yellow text-xl">⭐⭐⭐⭐⭐</div>
+                        <p class="text-sm mt-1">
+                            <span class="text-primary-purple font-bold">🧑‍🤝‍🧑 100-200</span> | 
+                            <a href="#" onclick="showView('detail-page')" class="underline cursor-pointer">Ubicacion</a>
+                        </p>
+                    </div>
+                </div>
+                
+                <button class="h-44 w-12 flex-shrink-0 my-auto bg-primary-purple text-white rounded-full text-2xl self-center transform -translate-x-1/2">></button>
+            </div>
+
+
+            <h2 class="text-xl font-bold text-gray-700 mb-4 mt-6">Salones mas rentados</h2>
+            <div class="flex overflow-x-auto space-x-4 pb-4">
+                <div class="salon-card min-w-[320px] bg-white">
+                    <div class="relative h-44 bg-gray-300 rounded-t-lg bg-cover bg-center" style="background-image: url('placeholder_pinky.jpg');">
+                        <span class="absolute top-2 right-2 text-2xl text-star-yellow">⭐</span>
+                    </div>
+                    <div class="p-3">
+                        <p class="text-primary-purple font-bold text-lg">Salon pinky</p>
+                        <div class="text-star-yellow text-xl">⭐⭐⭐</div>
+                        <p class="text-sm mt-1">
+                            <span class="text-primary-purple font-bold">🧑‍🤝‍🧑 50-70</span> | <a href="#" onclick="showView('detail-page')" class="underline cursor-pointer">Ubicacion</a>
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="salon-card min-w-[320px] bg-white">
+                    <div class="relative h-44 bg-gray-300 rounded-t-lg bg-cover bg-center" style="background-image: url('placeholder_paloma.jpg');">
+                        <span class="absolute top-2 right-2 text-2xl text-star-yellow">⭐</span>
+                    </div>
+                    <div class="p-3">
+                        <p class="text-primary-purple font-bold text-lg">Palapa la paloma</p>
+                        <div class="text-star-yellow text-xl">⭐⭐⭐⭐</div>
+                        <p class="text-sm mt-1">
+                            <span class="text-primary-purple font-bold">🧑‍🤝‍🧑 50-100</span> | <a href="#" onclick="showView('detail-page')" class="underline cursor-pointer">Ubicacion</a>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="salon-card min-w-[320px] bg-white">
+                    <div class="relative h-44 bg-gray-300 rounded-t-lg bg-cover bg-center" style="background-image: url('placeholder_azul.jpg');">
+                        <span class="absolute top-2 right-2 text-2xl text-star-yellow">⭐</span>
+                    </div>
+                    <div class="p-3">
+                        <p class="text-primary-purple font-bold text-lg">Alberca azul</p>
+                        <div class="text-star-yellow text-xl">⭐⭐⭐</div>
+                        <p class="text-sm mt-1">
+                            <span class="text-primary-purple font-bold">🧑‍🤝‍🧑 50-80</span> | <a href="#" onclick="showView('detail-page')" class="underline cursor-pointer">Ubicacion</a>
+                        </p>
+                    </div>
+                </div>
+
+                <button class="h-44 w-12 flex-shrink-0 my-auto bg-primary-purple text-white rounded-full text-2xl self-center transform -translate-x-1/2">></button>
+            </div>
+
+        </main>
+    </div>
+
+    <div id="detail-page" class="page-view">
+        <header class="app-header">
+            <div class="header-logo" onclick="showView('home-page')">
+                <span style="font-size: 30px;">🎊</span> Sal-ON
+            </div>
+            <div class="promo-text">¿Tienes fiesta? Tenemos Sal-ON!!</div>
+            <button class="text-white bg-transparent border-white border p-1 rounded-lg" onclick="showView('login-page')">Iniciar sesion</button>
+        </header>
+
+        <main class="main-content p-4 max-w-4xl mx-auto">
+            <div class="text-lg font-semibold text-gray-700 mb-4">Vista Salón</div>
+            <div class="bg-white p-6 rounded-xl shadow-lg">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">Alberca las palmas</h2>
+                        <div class="text-star-yellow text-2xl">⭐⭐⭐⭐⭐</div>
+                    </div>
+                    <span class="text-primary-purple text-xl font-bold">🧑‍🤝‍🧑 50-80</span>
+                </div>
+                
+                <div class="relative flex items-center justify-center">
+                    <img src="placeholder_alberca_main.jpg" alt="Alberca principal" class="w-full h-96 object-cover rounded-lg shadow-md">
+                    <button class="absolute left-4 p-3 bg-primary-purple text-white rounded-full opacity-80 hover:opacity-100 text-2xl"><</button>
+                    <button class="absolute right-4 p-3 bg-primary-purple text-white rounded-full opacity-80 hover:opacity-100 text-2xl">></button>
+                </div>
+
+                <div class="flex justify-center space-x-3 mt-4">
+                    <div class="w-20 h-20 bg-gray-300 rounded-lg border-2 border-primary-purple cursor-pointer"></div>
+                    <div class="w-20 h-20 bg-gray-300 rounded-lg cursor-pointer"></div>
+                    <div class="w-20 h-20 bg-gray-300 rounded-lg cursor-pointer"></div>
+                    <div class="w-20 h-20 bg-gray-300 rounded-lg cursor-pointer"></div>
+                </div>
+
+                <div class="mt-6 p-4 border border-gray-200 rounded-lg">
+                    <p class="text-primary-purple font-semibold">La renta incluye:</p>
+                    <p class="text-sm text-gray-600 leading-relaxed">
+                        <span class="font-bold">Alberca, mobiliario para 50 u 80 personas, mantelería, sombrillas, interior con aire acondicionado, area para piñata, asador....</span>
+                    </p>
+                </div>
+                
+                <div class="flex justify-between items-center mt-6">
+                    <button class="px-8 py-3 bg-primary-purple text-white font-semibold rounded-lg shadow-lg hover:bg-purple-700" onclick="showView('reservation-form-page')">
+                        Reservar
+                    </button>
+                    <a href="#" class="text-primary-purple underline font-semibold">Ubicacion</a>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <div id="reservation-form-page" class="page-view">
+        <header class="app-header">
+            <div class="header-logo" onclick="showView('detail-page')">
+                <span style="font-size: 30px;">🎊</span> Sal-ON
+            </div>
+            <div class="promo-text">¿Tienes fiesta? Tenemos Sal-ON!!</div>
+            <button class="text-white bg-transparent border-white border p-1 rounded-lg" onclick="showView('login-page')">Iniciar sesion</button>
+        </header>
+
+        <main class="flex items-start justify-center p-4">
+            <div class="w-full max-w-lg bg-white p-8 rounded-xl shadow-2xl border border-gray-100 mt-10">
+                <h2 class="text-2xl font-bold text-primary-purple mb-6 text-center">Formulario de reserva</h2>
+
+                <form class="space-y-4">
+                    <label class="block text-gray-700 font-semibold">Nombre completo:</label>
+                    <input type="text" class="w-full px-4 py-3 border rounded-lg bg-input-bg">
+                    
+                    <label class="block text-gray-700 font-semibold">Correo electrónico:</label>
+                    <input type="email" class="w-full px-4 py-3 border rounded-lg bg-input-bg">
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 font-semibold">Teléfono de contacto:</label>
+                            <input type="tel" class="w-full px-4 py-3 border rounded-lg bg-input-bg">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 font-semibold">Fecha:</label>
+                            <div class="relative">
+                                <input type="text" placeholder="--/--/----" class="w-full px-4 py-3 border rounded-lg bg-input-bg">
+                                <span class="absolute right-3 top-3 text-primary-purple pointer-events-none">🔽</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4 items-center">
+                        <div>
+                            <label class="block text-gray-700 font-semibold">Horario:</label>
+                            <div class="relative">
+                                <select class="w-full px-4 py-3 border rounded-lg bg-input-bg appearance-none">
+                                    <option>12:00 pm - 9:00 pm</option>
+                                </select>
+                                <span class="absolute right-3 top-3 text-primary-purple pointer-events-none">🔽</span>
+                            </div>
+                        </div>
+                        <div class="row-span-2 flex justify-center items-center">
+                            <img src="https://em-content.zobj.net/source/apple/354/pinata_1fa93.png" alt="Piñata" class="w-24 h-24">
+                        </div>
+                    </div>
+
+                    <label class="block text-gray-700 font-semibold">Tipo de evento:</label>
+                    <input type="text" class="w-full px-4 py-3 border rounded-lg bg-input-bg">
+                    
+                    <div class="pt-4">
+                        <button type="button" onclick="showView('summary-page')"
+                                class="w-full bg-primary-purple text-white font-semibold py-3 rounded-lg shadow-lg hover:bg-purple-700 text-xl">
+                            Confirmar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+    
+    <div id="summary-page" class="page-view">
+        <header class="app-header">
+            <div class="header-logo" onclick="showView('reservation-form-page')">
+                <span style="font-size: 30px;">🎊</span> Sal-ON
+            </div>
+            <div class="promo-text">¿Tienes fiesta? Tenemos Sal-ON!!</div>
+            <img src="placeholder_user.jpg" alt="User" class="profile-icon" onclick="showView('history-page')">
+        </header>
+
+        <main class="flex items-start justify-center p-4">
+            <div class="w-full max-w-sm bg-white p-8 rounded-xl shadow-2xl border border-gray-100 mt-10 text-center">
+                <img src="placeholder_alberca_small.jpg" alt="Alberca" class="w-full h-40 object-cover rounded-lg mb-4">
+                
+                <h2 class="text-2xl font-bold text-primary-purple mb-4">Resumen de reserva</h2>
+                <div class="text-star-yellow text-2xl mb-4">⭐⭐⭐⭐⭐</div>
+                
+                <img src="https://em-content.zobj.net/source/apple/354/pinata_1fa93.png" alt="Piñata" class="w-12 h-12 mx-auto mb-4">
+                
+                <p class="text-primary-purple font-semibold text-lg">Lugar: Alberca las palmas</p>
+                <p class="text-gray-700">Numero de personas: 50</p>
+                <p class="text-gray-700 mb-6">Horario: 12:00 pm a 9:00 pm</p>
+
+                <div class="bg-gray-100 p-4 rounded-lg">
+                    <p class="text-primary-purple font-bold text-lg">$5,500.00 por 9 horas de evento</p>
+                    <p class="text-primary-purple">$500.00 deposito</p>
+                    <p class="text-primary-purple font-bold text-xl mt-1">Total 6,000.00</p>
+                </div>
+                
+                <p class="text-gray-500 mt-4">Anticipo mínimo: <span class="font-bold text-primary-purple">$3,000.00</span></p>
+
+                <button type="button" 
+                        class="w-full bg-primary-purple text-white font-semibold py-3 rounded-lg shadow-lg hover:bg-purple-700 text-xl mt-6">
+                    Confirmar
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <div id="history-page" class="page-view">
+        <header class="app-header">
+            <div class="header-logo" onclick="showView('home-page')">
+                <span style="font-size: 30px;">🎊</span> Sal-ON
+            </div>
+            <div class="promo-text">¿Tienes fiesta? Tenemos Sal-ON!!</div>
+            <img src="placeholder_user.jpg" alt="User" class="profile-icon" onclick="showView('history-page')">
+        </header>
+
+        <main class="flex items-start justify-center p-4">
+            <div class="w-full max-w-md bg-white p-8 rounded-xl shadow-2xl border border-gray-100 mt-10 text-center">
+                <img src="placeholder_user.jpg" alt="Perfil" class="w-24 h-24 object-cover rounded-full mx-auto mb-6 border-4 border-primary-purple">
+                <h2 class="text-2xl font-bold text-primary-purple mb-8">Historial de reservas</h2>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-gray-100 p-4 rounded-lg text-left shadow-inner">
+                        <p class="font-bold text-primary-purple mb-1">Salón Élite</p>
+                        <p class="text-sm">Fecha: 12/08/2024</p>
+                        <p class="text-sm">Evento: Cumpleaños</p>
+                        <p class="text-sm">Invitados: 100</p>
+                        <p class="text-sm font-bold text-green-600">Estado: Terminada</p>
+                    </div>
+                    <div class="bg-gray-100 p-4 rounded-lg text-left shadow-inner">
+                        <p class="font-bold text-primary-purple mb-1">Salón Galería</p>
+                        <p class="text-sm">Fecha: 25/09/2024</p>
+                        <p class="text-sm">Evento: Boda</p>
+                        <p class="text-sm">Invitados: 200</p>
+                        <p class="text-sm font-bold text-yellow-600">Estado: Pendiente</p>
+                    </div>
+                    <div class="bg-gray-100 p-4 rounded-lg text-left shadow-inner">
+                        <p class="font-bold text-primary-purple mb-1">Salón Jardines</p>
+                        <p class="text-sm">Fecha: 05/10/2023</p>
+                        <p class="text-sm">Evento: Aniversario</p>
+                        <p class="text-sm">Invitados: 80</p>
+                        <p class="text-sm font-bold text-green-600">Estado: Terminada</p>
+                    </div>
+                    <div class="bg-gray-200 p-4 rounded-lg"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="action-footer" id="floating-footer" style="display: none;">
+        <span class="text-sm mr-4">Regístrate para hacer un comentario, editar, inspeccionar y más.</span>
+        <button class="bg-white text-blue-600 font-bold px-4 py-2 rounded-lg hover:bg-gray-100 mr-2" onclick="showView('register-page')">Registrarse</button>
+        <button class="bg-green-500 text-white font-bold px-4 py-2 rounded-lg hover:bg-green-600 flex items-center" onclick="showView('home-page')">
+            <span class="mr-1">G</span> Continuar
+        </button>
+    </div>
+
+    <script>
+        const views = ['login-page', 'register-page', 'home-page', 'detail-page', 'reservation-form-page', 'summary-page', 'history-page'];
+
+        // FUNCIÓN CLAVE: Muestra la vista solicitada y oculta las demás
+        function showView(viewId) {
+            views.forEach(id => {
+                const viewElement = document.getElementById(id);
+                if (viewElement) {
+                    viewElement.style.display = 'none';
+                }
+            });
+
+            const activeView = document.getElementById(viewId);
+            if (activeView) {
+                activeView.style.display = 'block';
+                window.scrollTo(0, 0); // Desplaza al inicio de la nueva vista
+
+                // Mostrar/Ocultar el pie de página flotante
+                const footer = document.getElementById('floating-footer');
+                if (viewId === 'login-page' || viewId === 'register-page') {
+                    footer.style.display = 'none';
+                } else {
+                    footer.style.display = 'flex';
+                }
+            }
+        }
+
+        // Función para mostrar/ocultar la contraseña
+        function togglePasswordVisibility(fieldId) {
+            const passwordField = document.getElementById(fieldId);
+            const icon = passwordField.nextElementSibling;
+            
+            if (passwordField.type === 'password') {
+                passwordField.type = 'text';
+                icon.textContent = '🙈'; // Icono de ojo tachado
+                icon.style.color = '#9933cc';
+            } else {
+                passwordField.type = 'password';
+                icon.textContent = '👁️';
+                icon.style.color = '#9ca3af';
+            }
+        }
+    </script>
+</body>
+</html>
